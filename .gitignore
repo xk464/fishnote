@@ -1,0 +1,14 @@
+tests/*-profile*/
+tests/artifacts/
+tests/*.log
+tests/*.out.txt
+tests/*.err.txt
+site-test-profile/
+site-test-*.log
+site/test-*.mjs
+site/debug-*.mjs
+site/capture-*.mjs
+site/site/
+*.zip
+Thumbs.db
+desktop.ini

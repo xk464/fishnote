@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>鱼笺 FishNote · 把笔记直接写在网页上</title>
+  <meta name="description" content="鱼笺是一款本地优先的浏览器批注扩展：透明便签可以钉在网页任意元素上，直接高亮网页文字，收起为一个圆点。">
+  <meta name="theme-color" content="#0f1d1b">
+  <meta property="og:title" content="鱼笺 FishNote · 把笔记直接写在网页上">
+  <meta property="og:description" content="整页透明批注、网页文字高亮、任意位置便签。数据只保存在本机。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/full-page-notes.png">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <header class="site-header" id="top">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="鱼笺 FishNote 首页">
+        <img src="assets/icon.png" width="42" height="42" alt="">
+        <span class="brand-copy">
+          <strong>鱼笺</strong>
+          <small>FISHNOTE</small>
+        </span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" data-nav-toggle>
+        <span></span><span></span>
+      </button>
+      <nav class="site-nav" data-nav>
+        <a href="#features">功能</a>
+        <a href="#demo">试一试</a>
+        <a href="#gallery">界面</a>
+        <a href="#install">安装</a>
+        <a class="nav-github" href="https://github.com/xk464/fishnote" target="_blank" rel="noreferrer">
+          GitHub
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M8 5h7v7"/></svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-orbit" aria-hidden="true"></div>
+      <div class="shell hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow"><span></span> LOCAL-FIRST WEB ANNOTATION</p>
+          <h1>笔记，<br>就写在<br><em>网页上。</em></h1>
+          <p class="hero-lead">鱼笺把整张网页变成批注纸。便签是透明的，贴在任意元素的位置，跟着原文移动；划选文字就能直接在网页上留下颜色。没有账号，没有云端。</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#install">
+              安装到浏览器
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6.2 9.5 10 13.3l3.8-3.8M4 16.2h12"/></svg>
+            </a>
+            <a class="button button-ghost" href="#demo">先试一试 <span>↘</span></a>
+          </div>
+          <ul class="hero-facts" aria-label="产品特点">
+            <li><i></i>Manifest V3</li>
+            <li><i></i>本地存储</li>
+            <li><i></i>22 项端到端测试</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual reveal" data-delay="1">
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="traffic"><i></i><i></i><i></i></span>
+              <span class="address"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.2 9V7.4a3.8 3.8 0 017.6 0V9M5 9h10v7.2H5z"/></svg> tide.example / article</span>
+              <span class="browser-dots">···</span>
+            </div>
+            <img src="assets/full-page-notes.png" width="1440" height="900" alt="鱼笺在网页上显示的透明便签与亮黄色文字高亮">
+            <span class="visual-stamp">透明便签<br><small>就贴在原文旁边</small></span>
+          </div>
+          <div class="floating-note" aria-hidden="true">
+            <span class="float-dot"></span>
+            <p>“读到哪里，<br>就写到哪里。”</p>
+            <small>本地保存 · 跟页走</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stat-band" aria-label="核心数据">
+      <div class="shell stat-grid reveal">
+        <div><strong>0</strong><span>网络请求</span></div>
+        <div><strong>4</strong><span>网页高亮颜色</span></div>
+        <div><strong>1</strong><span>个本地存储空间</span></div>
+        <div><strong>∞</strong><span>想写就写的位置</span></div>
+      </div>
+    </section>
+
+    <section class="section intro-section" id="intro">
+      <div class="shell split">
+        <div class="split-copy reveal">
+          <p class="section-kicker">01 / NOT A SIDEBAR</p>
+          <h2>不是另一个侧栏，<br><em>是网页本身。</em></h2>
+          <p>传统的网页笔记把想法搬到一个固定面板里，鱼笺把批注留在原文旁边。透明描边便签覆盖在网页之上，收起后只剩一个圆点，不改变网页布局。</p>
+          <ul class="check-list">
+            <li><span>01</span>整页批注层，随文档滚动</li>
+            <li><span>02</span>任意元素、任意位置落笔</li>
+            <li><span>03</span>滚出内部滚动区时自动隐藏</li>
+          </ul>
+          <a class="text-link" href="#features">看完整功能 <span>→</span></a>
+        </div>
+        <figure class="split-media reveal" data-delay="1">
+          <img src="assets/transparent-note-resize.png" width="1440" height="900" alt="透明描边便签，右下角可拖动缩放">
+          <figcaption><b>透明描边</b><span>只留边框和极淡磨砂层</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="features section" id="features">
+      <div class="shell">
+        <div class="section-heading reveal">
+          <p class="section-kicker">02 / WHAT'S INSIDE</p>
+          <h2>为“读到这里”<em>留一个位置。</em></h2>
+          <p>从落笔、移动、缩放到高亮与回收，所有动作都围绕网页原文发生。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card feature-card-wide reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 8.5h18v15H5zM9 5h14v14"/><path d="M9.5 14h9M9.5 18h5"/></svg>
+            </div>
+            <h3>整页批注，不是浮窗</h3>
+            <p>批注宿主覆盖整张网页；滚动文档、布局重排、元素移动，便签都留在它该在的地方。</p>
+            <span class="feature-tag">FULL PAGE</span>
+          </article>
+          <article class="feature-card reveal" data-delay="1">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14a8 8 0 0116 0M14 6v16M6 18h16"/></svg>
+            </div>
+            <h3>任意位置</h3>
+            <p>段落、图片、卡片、空白处都行；点击哪里，便签就钉在哪里。</p>
+          </article>
+          <article class="feature-card reveal" data-delay="2">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 7h18v14H5z"/><path d="M10 11h8M10 15h5"/></svg>
+            </div>
+            <h3>拖动与缩放</h3>
+            <p>从标题区拖走卡片，原位置留一根细线；拖右下角改大小，双击复位。</p>
+          </article>
+          <article class="feature-card reveal" data-delay="1">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14h16M14 6v16"/><circle cx="14" cy="14" r="9"/></svg>
+            </div>
+            <h3>收起为一个圆点</h3>
+            <p>点减号立刻缩回原锚点。点圆点恢复原来的大小与偏移。</p>
+          </article>
+          <article class="feature-card feature-card-wide feature-card-dark reveal" data-delay="2">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 9h12l4 4v6H6z"/><path d="M10 13h8M10 16h5"/></svg>
+            </div>
+            <h3>直接高亮网页文字</h3>
+            <p>亮黄、深红、亮红、浅黄四种颜色直接落在原文上。重新选中已高亮文字，工具条会出现“取消高亮”。</p>
+            <span class="feature-tag">NATIVE HIGHLIGHT</span>
+          </article>
+          <article class="feature-card reveal">
+            <div class="feature-icon">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4v16M8 14l6 6 6-6"/><path d="M6 24h16"/></svg>
+            </div>
+            <h3>只存在本机</h3>
+            <p>无账号、无服务端、无网络请求；JSON 备份握在自己手里。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-section section" id="demo">
+      <div class="shell">
+        <div class="section-heading section-heading-row reveal">
+          <div>
+            <p class="section-kicker">03 / TRY THE GESTURE</p>
+            <h2>一根线，<em>一个点。</em></h2>
+          </div>
+          <p class="section-aside">这是静态页里的轻量演示：点减号收起，点圆点展开；换颜色、取消高亮也都是真的。</p>
+        </div>
+
+        <div class="demo-shell reveal">
+          <div class="demo-toolbar">
+            <div class="demo-toolbar-group" role="group" aria-label="高亮颜色">
+              <span class="demo-toolbar-label">高亮</span>
+              <button class="demo-swatch is-active" type="button" data-demo-color="yellow" aria-label="亮黄" data-tone="yellow"></button>
+              <button class="demo-swatch" type="button" data-demo-color="green" aria-label="深红" data-tone="green"></button>
+              <button class="demo-swatch" type="button" data-demo-color="pink" aria-label="亮红" data-tone="pink"></button>
+              <button class="demo-swatch" type="button" data-demo-color="blue" aria-label="浅黄" data-tone="blue"></button>
+            </div>
+            <div class="demo-toolbar-actions">
+              <button class="demo-action" type="button" data-demo-cancel>取消高亮</button>
+              <button class="demo-action demo-action-primary" type="button" data-demo-reset>重置演示</button>
+            </div>
+          </div>
+
+          <div class="demo-stage" id="demoStage">
+            <article class="demo-paper">
+              <p class="demo-meta">潮汐阅读 / 2026.11.30</p>
+              <h3>收藏不等于留下</h3>
+              <p>大多数人的浏览器里，都躺着一片没有整理过的收藏夹。那里有很多“稍后阅读”，但稍后往往意味着再也不读。</p>
+              <p><mark class="demo-mark" id="demoMark" data-tone="yellow">真正有用的笔记，不是把网页复制一遍，而是把此刻的理解留在原地。</mark>你读到哪里、想到什么、为什么被打动，就让它们和页面待在一起。</p>
+              <p class="demo-quiet">下一次打开同一篇文章，那条笔记还在那里，像在书页边缘留下的一枚小书签。</p>
+            </article>
+
+            <span class="demo-anchor" id="demoAnchor" aria-hidden="true"></span>
+            <span class="demo-line" id="demoLine" aria-hidden="true"></span>
+
+            <aside class="demo-note" id="demoNote" aria-label="示例便签">
+              <div class="demo-note-head">
+                <span class="demo-note-brand"><i></i>便签</span>
+                <span class="demo-note-time">今天 10:48</span>
+                <button type="button" class="demo-note-collapse" data-demo-collapse title="收起为圆点" aria-label="收起为圆点">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10h10"/></svg>
+                </button>
+              </div>
+              <p>真正的批注不离开上下文。把想法放在这句话旁边，下一次回来还看得见。</p>
+              <div class="demo-note-foot"><span>钉在网页元素上</span><span>点此编辑</span></div>
+            </aside>
+
+            <button class="demo-point" id="demoPoint" type="button" aria-label="展开便签" title="展开便签" hidden></button>
+          </div>
+
+          <p class="demo-status" id="demoStatus" aria-live="polite">便签收成圆点后，卡片和引线都会隐藏；点圆点会原位展开。</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery section" id="gallery">
+      <div class="shell">
+        <div class="section-heading reveal">
+          <p class="section-kicker">04 / A CLOSER LOOK</p>
+          <h2>界面，<em>让位给内容。</em></h2>
+        </div>
+        <div class="gallery-grid">
+          <figure class="gallery-card gallery-card-tall reveal">
+            <img src="assets/four-colors.png" width="1440" height="900" alt="四种网页高亮颜色：亮黄、深红、亮红、浅黄">
+            <figcaption><span>01</span>四种高亮，直接写在网页上</figcaption>
+          </figure>
+          <figure class="gallery-card reveal" data-delay="1">
+            <img src="assets/collapsed-point.png" width="1440" height="900" alt="便签收起成原位置圆点">
+            <figcaption><span>02</span>收起，只留一个点</figcaption>
+          </figure>
+          <figure class="gallery-card reveal" data-delay="2">
+            <img src="assets/pane-scroll.png" width="1440" height="900" alt="多栏独立滚动时便签跟随元素">
+            <figcaption><span>03</span>滚动其中的区块，也跟得上</figcaption>
+          </figure>
+          <figure class="gallery-card gallery-card-wide reveal">
+            <img src="assets/selection-toolbar.png" width="1440" height="900" alt="选区工具条上的四色高亮、贴便签和取消高亮按钮">
+            <figcaption><span>04</span>选中原文，四个颜色，一键取消</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="install section" id="install">
+      <div class="shell install-grid">
+        <div class="install-copy reveal">
+          <p class="section-kicker section-kicker-light">05 / GET STARTED</p>
+          <h2>三步，<br><em>开始写。</em></h2>
+          <p>鱼笺是一个没有构建步骤的 Chromium 扩展。下载仓库，加载 <code>extension</code> 文件夹，刷新网页即可。</p>
+          <ol class="steps">
+            <li><span>1</span><div><b>拿到源码</b><p>下载 ZIP，或 <code>git clone</code> 仓库。</p></div></li>
+            <li><span>2</span><div><b>加载扩展</b><p>打开 <code>edge://extensions</code> 或 <code>chrome://extensions</code>，开发者模式下选择“加载解压缩的扩展”，指向 <code>extension</code> 文件夹。</p></div></li>
+            <li><span>3</span><div><b>刷新网页</b><p>点右下角小鱼，开始第一条透明便签。</p></div></li>
+          </ol>
+          <div class="install-actions">
+            <a class="button button-primary" href="https://github.com/xk464/fishnote/archive/refs/heads/main.zip">
+              下载源码 ZIP
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M6.2 9.5 10 13.3l3.8-3.8M4 16.2h12"/></svg>
+            </a>
+            <a class="button button-outline-light" href="https://github.com/xk464/fishnote" target="_blank" rel="noreferrer">查看 GitHub</a>
+          </div>
+        </div>
+        <div class="install-card reveal" data-delay="1">
+          <div class="install-card-head"><span>快速开始</span><span class="install-card-dots">● ● ●</span></div>
+          <pre><code><span class="code-dim"># 克隆仓库</span>
+git clone https://github.com/xk464/fishnote.git
+
+<span class="code-dim"># 加载目录</span>
+fishnote/extension/
+
+<span class="code-dim"># 打开扩展页</span>
+edge://extensions</code></pre>
+          <div class="install-card-foot"><span>Manifest V3</span><span>Chromium 111+</span><span>0 dependencies</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="docs-section section">
+      <div class="shell docs-grid">
+        <div class="docs-heading reveal">
+          <p class="section-kicker">06 / READ THE DETAILS</p>
+          <h2>想改，<em>也有地图。</em></h2>
+          <p>产品取舍、锚点算法、滚动容器跟随、浏览器测试，都写在了仓库里。</p>
+        </div>
+        <div class="docs-links reveal" data-delay="1">
+          <a href="https://github.com/xk464/fishnote/blob/main/docs/操作文档.md" target="_blank" rel="noreferrer">
+            <span>使用说明</span>
+            <small>安装、贴便签、高亮、备份与 FAQ</small>
+            <b>阅读 →</b>
+          </a>
+          <a href="https://github.com/xk464/fishnote/blob/main/docs/开发文档-1-产品与架构.md" target="_blank" rel="noreferrer">
+            <span>产品与架构</span>
+            <small>整页批注、锚点模型、透明视觉与数据边界</small>
+            <b>阅读 →</b>
+          </a>
+          <a href="https://github.com/xk464/fishnote/blob/main/docs/开发文档-2-实现与测试.md" target="_blank" rel="noreferrer">
+            <span>实现与测试</span>
+            <small>内部滚动跟随、22 项端到端测试与维护点</small>
+            <b>阅读 →</b>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="shell closing-inner reveal">
+        <p class="eyebrow"><span></span> LEAVE A MARK, NOT A MESS</p>
+        <h2>下一次读到好句子，<br><em>把它留在那里。</em></h2>
+        <div class="closing-actions">
+          <a class="button button-primary" href="https://github.com/xk464/fishnote" target="_blank" rel="noreferrer">GitHub 仓库</a>
+          <a class="button button-ghost" href="https://github.com/xk464/fishnote/archive/refs/heads/main.zip">下载 ZIP</a>
+        </div>
+        <p class="closing-note">无账号 · 无云端 · 只在本机</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div class="footer-brand">
+        <img src="assets/icon.png" width="30" height="30" alt="">
+        <span>鱼笺 <small>FISHNOTE</small></span>
+      </div>
+      <p>把网页变成一张可以写字的纸。</p>
+      <div class="footer-links">
+        <a href="https://github.com/xk464/fishnote" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/xk464/fishnote/blob/main/docs/操作文档.md" target="_blank" rel="noreferrer">文档</a>
+        <a href="#top">回到顶部 ↑</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+tests/edge-profile*/
+tests/artifacts/
+tests/*.log
+tests/*.out.txt
+tests/*.err.txt
+*.zip
+Thumbs.db
+desktop.ini

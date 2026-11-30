@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>在信息洪流里，留下一枚自己的锚点 · 潮汐阅读</title>
+  <style>
+    :root {
+      --paper: #f5f1e7;
+      --ink: #1d2b29;
+      --muted: #6a7a74;
+      --line: rgba(24, 48, 43, .13);
+      --teal: #166f65;
+      --cream: #fffdf7;
+      --sun: #e4b85a;
+      font-family: "Georgia", "Songti SC", "SimSun", serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 86% -10%, rgba(155, 218, 195, .36), transparent 64%),
+        var(--paper);
+    }
+    a { color: inherit; text-decoration: none; }
+    .site-header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(245, 241, 231, .82);
+      backdrop-filter: blur(10px);
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--teal);
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      left: -10%;
+      width: 120%;
+      height: 15px;
+      border: 1px solid rgba(255, 253, 247, .8);
+      border-radius: 50%;
+    }
+    .brand-mark::before { top: 8px; transform: rotate(-8deg); }
+    .brand-mark::after { top: 15px; transform: rotate(7deg); }
+    .brand-name { font-size: 17px; font-weight: 650; letter-spacing: 3px; }
+    .brand-sub { margin-top: 2px; font-size: 8px; letter-spacing: 3px; color: var(--muted); }
+    nav {
+      display: flex;
+      gap: 25px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    nav a:hover { color: var(--teal); }
+    .issue {
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      padding: 6px 11px;
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 54px 28px 70px;
+      display: grid;
+      grid-template-columns: minmax(0, 730px) 260px;
+      gap: 82px;
+    }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 2px;
+      color: var(--teal);
+    }
+    .kicker::before {
+      content: "";
+      width: 25px;
+      height: 1px;
+      background: var(--teal);
+    }
+    h1 {
+      margin: 17px 0 14px;
+      font-size: clamp(35px, 4.6vw, 54px);
+      line-height: 1.22;
+      letter-spacing: -1.8px;
+      font-weight: 500;
+    }
+    .standfirst {
+      margin: 0;
+      max-width: 660px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 15px;
+      line-height: 1.85;
+      color: var(--muted);
+    }
+    .byline {
+      margin-top: 24px;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .avatar {
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #a9d8c9, #5e9a89);
+      border: 2px solid var(--cream);
+      box-shadow: 0 1px 4px rgba(20, 40, 35, .15);
+    }
+    .byline b { color: var(--ink); font-weight: 600; }
+    .dot { width: 3px; height: 3px; border-radius: 50%; background: #a0ada8; }
+    .hero-art {
+      position: relative;
+      height: 264px;
+      margin: 33px 0 35px;
+      border-radius: 4px;
+      overflow: hidden;
+      background:
+        radial-gradient(90% 100% at 20% 10%, rgba(255, 250, 236, .9), transparent 50%),
+        linear-gradient(150deg, #1b746a 0%, #4da892 48%, #a8d4bd 100%);
+    }
+    .hero-art::before {
+      content: "";
+      position: absolute;
+      width: 72%;
+      height: 175%;
+      right: -24%;
+      top: -40%;
+      border: 1px solid rgba(255, 253, 243, .36);
+      border-radius: 50%;
+      box-shadow: 0 0 0 28px rgba(255, 253, 243, .06), 0 0 0 62px rgba(255, 253, 243, .045);
+    }
+    .hero-art::after {
+      content: "FIELD NOTES / 004";
+      position: absolute;
+      left: 25px;
+      bottom: 20px;
+      color: rgba(255, 253, 243, .74);
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 8px;
+      letter-spacing: 2.5px;
+    }
+    .art-fish {
+      position: absolute;
+      width: 155px;
+      height: 155px;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      opacity: .94;
+    }
+    .prose {
+      font-size: 17px;
+      line-height: 2.05;
+      color: #263632;
+    }
+    .prose p { margin: 0 0 1.35em; }
+    .prose p:first-of-type::first-letter {
+      float: left;
+      margin: 8px 9px 0 0;
+      font-size: 58px;
+      line-height: .8;
+      color: var(--teal);
+    }
+    .prose h2 {
+      margin: 2.1em 0 .9em;
+      font-size: 24px;
+      line-height: 1.4;
+      letter-spacing: -.5px;
+      font-weight: 600;
+    }
+    blockquote {
+      margin: 2.1em 0;
+      padding: 6px 0 6px 24px;
+      border-left: 2px solid var(--sun);
+      font-size: 21px;
+      line-height: 1.75;
+      color: #2f4c44;
+      font-style: italic;
+    }
+    blockquote span {
+      display: block;
+      margin-top: 10px;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-style: normal;
+      font-size: 9px;
+      letter-spacing: 1.3px;
+      color: var(--muted);
+    }
+    .aside-card {
+      margin-top: 86px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+    }
+    .aside-title { font-size: 9px; font-weight: 650; letter-spacing: 1.7px; color: var(--muted); }
+    .toc { margin-top: 15px; display: flex; flex-direction: column; gap: 11px; }
+    .toc a { font-size: 11px; line-height: 1.55; color: #53645e; }
+    .toc a::before { content: "—"; margin-right: 7px; color: #a0ada8; }
+    .toc a:hover { color: var(--teal); }
+    .note-card {
+      margin-top: 29px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 253, 247, .55);
+      border-radius: 3px;
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+    .note-card b { display: block; margin-bottom: 7px; color: var(--teal); font-size: 9px; letter-spacing: 1.4px; }
+    .reading {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+    .reading-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: #8c9a94;
+    }
+    .reading-track { height: 2px; margin-top: 8px; background: rgba(29, 43, 41, .09); }
+    .reading-track i { display: block; height: 100%; width: 32%; background: var(--teal); }
+    .page-foot {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 23px 28px 39px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 9px;
+      letter-spacing: .5px;
+      color: #85938d;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; gap: 20px; padding-top: 35px; }
+      .aside-card { margin-top: 20px; }
+      nav { display: none; }
+    }
+    @media (max-width: 560px) {
+      .header-inner { padding: 16px 18px; }
+      main { padding: 28px 18px 44px; }
+      h1 { font-size: 34px; letter-spacing: -1.2px; }
+      .hero-art { height: 200px; }
+      .page-foot { margin: 0 18px; padding-left: 0; padding-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>
+          <span class="brand-name">潮汐阅读</span>
+          <span class="brand-sub">TIDE REVIEW</span>
+        </span>
+      </a>
+      <nav aria-label="主导航">
+        <a href="#">阅读</a>
+        <a href="#">专栏</a>
+        <a href="#">关于</a>
+      </nav>
+      <span class="issue">VOL. 018 / 2026</span>
+    </div>
+  </header>
+
+  <main>
+    <article>
+      <div class="kicker">数字生活 · 慢思考</div>
+      <h1>在信息洪流里，<br>留下一枚自己的锚点</h1>
+      <p class="standfirst">我们每天划过那么多字句，真正留下来的却很少。也许笔记的意义，不是更用力地收藏，而是让某一刻的理解，在原来的页面旁边安静待一会儿。</p>
+      <div class="byline">
+        <span class="avatar" aria-hidden="true"></span>
+        <span><b>林见川</b> · 特约作者</span>
+        <span class="dot"></span>
+        <span>8 分钟阅读</span>
+        <span class="dot"></span>
+        <span>2026 年 11 月 24 日</span>
+      </div>
+
+      <div class="hero-art" aria-label="青绿色抽象水面插画">
+        <svg class="art-fish" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <path d="M38 101c21-39 66-48 92-25 12 11 18 22 22 32-17 26-43 39-71 34-28-5-40-22-43-41Z" fill="#f5f1e7" opacity=".92"/>
+          <path d="M39 101C24 82 10 74 3 75c4 14 4 26-1 39 14 2 28-4 40-9Z" fill="#f5f1e7" opacity=".92"/>
+          <circle cx="124" cy="89" r="8.5" fill="#1b746a"/>
+          <circle cx="126" cy="89" r="3.2" fill="#f5f1e7"/>
+          <path d="M142 111c8 2 14 1 19-3" stroke="#1b746a" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="162" cy="57" r="5" stroke="#f5f1e7" stroke-width="1.2" opacity=".6"/>
+          <circle cx="173" cy="43" r="2.5" stroke="#f5f1e7" stroke-width="1" opacity=".4"/>
+        </svg>
+      </div>
+
+      <div class="prose">
+        <p>清晨的地铁里，几乎每个人都在低头读着什么。信息像潮水一样从屏幕里涌来：一条新闻、一段视频、一封邮件、一个被转发了许多次的观点。我们以为自己在阅读，其实更多时候只是在被推着向前走。</p>
+        <p>直到某一句话突然让脚步慢下来。它可能解释了你最近反复遇到的一个困惑，也可能只是替你说出了一种模糊的感受。那一刻，你很想把它收好，免得下一站就被挤掉。</p>
+
+        <h2>收藏不等于留下</h2>
+        <p>大多数人的浏览器里，都躺着一片没有整理的收藏夹。那里有很多“稍后阅读”，但稍后往往意味着再也不读。我们收集链接的动作太快，快到没有给理解留出发生的时间。</p>
+        <blockquote>真正有用的笔记，不是把网页复制一遍，而是把此刻的理解留在原地。<span>— 本期编辑手记</span></blockquote>
+        <p>所以我越来越喜欢一种更轻的方式：在原来的网页旁边，写下当时的念头。读到哪里、想到什么、为什么被打动，就让它们和页面待在一起。下一次打开同一篇文章，那条笔记还在那里，像在书页边缘留下的一枚小书签。</p>
+
+        <h2>笔记应该待在自己出现的地方</h2>
+        <p>把笔记从上下文里抽出来，放进另一个庞大的系统里，有时反而会失去它的来处。页面本身是一种线索：版式、标题、旁边那一段没有被标记的文字，都在提醒你当时为什么会停下来。</p>
+        <p>当然，笔记也需要出口。一个足够安静的归档页，可以按网站和更新时间重新看见它们；一份可以带走的备份，让这些字不会被困在某一个浏览器里。收得住，也带得走，才让人放心继续写下去。</p>
+        <p>最终我们需要的，可能并不是一套更复杂的方法，而是一个足够近的地方，让想法刚出现时不用走太远。潮水会继续涨落，但你至少可以先放下自己的锚。</p>
+      </div>
+    </article>
+
+    <aside>
+      <div class="aside-card">
+        <div class="aside-title">IN THIS ISSUE</div>
+        <div class="toc">
+          <a href="#">收藏不等于留下</a>
+          <a href="#">笔记应该待在自己出现的地方</a>
+          <a href="#">给信息留一点呼吸</a>
+        </div>
+        <div class="note-card">
+          <b>EDITOR'S NOTE</b>
+          本文适合一边阅读一边做笔记。试试选中右侧那句加粗的引语，看看会发生什么。
+        </div>
+        <div class="reading">
+          <div class="reading-label"><span>READING PROGRESS</span><span>32%</span></div>
+          <div class="reading-track"><i></i></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="page-foot">
+    <span>© 潮汐阅读 · 一个用于测试的网页样本</span>
+    <span>TIDE / FIELD NOTES</span>
+  </footer>
+</body>
+</html>

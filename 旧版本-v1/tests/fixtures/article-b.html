@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>夜航札记：把屏幕调暗之后 · 深水区</title>
+  <style>
+    :root {
+      --bg: #0d1718;
+      --panel: #142224;
+      --ink: #e4eeeb;
+      --muted: #8da39d;
+      --line: rgba(215, 244, 237, .11);
+      --mint: #69d9bd;
+      --amber: #d9b673;
+      font-family: "Segoe UI", "PingFang SC", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(700px 400px at 70% -10%, rgba(48, 126, 111, .28), transparent 70%),
+        var(--bg);
+    }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 0 28px; }
+    header { border-bottom: 1px solid var(--line); }
+    header .wrap { height: 68px; display: flex; align-items: center; justify-content: space-between; }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 650; letter-spacing: 1.4px; }
+    .logo-mark { width: 24px; height: 24px; border: 1px solid var(--mint); border-radius: 50% 50% 48% 52%; transform: rotate(-18deg); }
+    .back { color: var(--muted); font-size: 11px; }
+    .back:hover { color: var(--mint); }
+    main { padding: 68px 0 90px; }
+    .meta { display: flex; gap: 14px; color: var(--muted); font-size: 10px; letter-spacing: .6px; }
+    .meta b { color: var(--mint); font-weight: 500; }
+    h1 { max-width: 740px; margin: 20px 0 17px; font-family: "Songti SC", "SimSun", serif; font-size: clamp(36px, 5vw, 58px); line-height: 1.22; font-weight: 500; letter-spacing: -1.4px; }
+    .lead { max-width: 590px; color: var(--muted); font-size: 14px; line-height: 1.9; }
+    .rule { height: 1px; margin: 38px 0 34px; background: var(--line); }
+    article { max-width: 670px; }
+    article p { margin: 0 0 1.6em; font-family: "Songti SC", "SimSun", serif; font-size: 17px; line-height: 2; color: #cbd8d4; }
+    article h2 { margin: 2em 0 .8em; font-family: "Songti SC", "SimSun", serif; font-size: 25px; font-weight: 500; letter-spacing: -.4px; }
+    blockquote { margin: 2.2em 0; padding: 20px 23px; border-left: 2px solid var(--amber); background: rgba(217, 182, 115, .045); color: #e7dcc6; font-family: "Songti SC", "SimSun", serif; font-size: 20px; line-height: 1.8; }
+    .signature { margin-top: 32px; color: var(--muted); font-size: 10px; }
+    footer { padding: 30px 0 50px; border-top: 1px solid var(--line); color: #647873; font-size: 9px; }
+    @media (max-width: 600px) { .wrap { padding: 0 18px; } main { padding-top: 40px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo"><span class="logo-mark" aria-hidden="true"></span>深水区 / DEEP WATER</div>
+      <a class="back" href="/">← 返回潮汐阅读</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="meta"><b>夜间刊</b><span>随笔</span><span>2026.11.26</span><span>5 分钟</span></div>
+    <h1>夜航札记：<br>把屏幕调暗之后</h1>
+    <p class="lead">夜里读东西，像是在海面下点一盏灯。世界安静下来，文字也终于愿意靠近一点。</p>
+    <div class="rule"></div>
+    <article>
+      <p>把台灯关掉以后，屏幕成了房间里唯一的光源。白天那些急着要回答的消息退到背景里，页面上的字变得比平时更慢，也更清楚。</p>
+      <h2>黑暗会放大声音</h2>
+      <p>夜读适合那些白天读不进去的东西。长文章、旧信件、写到一半的草稿，它们需要一段不被打断的时间。白天我们总是准备好随时离开，夜里才肯真正坐下。</p>
+      <blockquote>有些想法不是为了马上用，它们只是需要在黑暗里被看见一次。</blockquote>
+      <p>于是我在这一页旁边写下一句很短的话，然后把浏览器合上。明天再打开，它应该还在原来的位置，像夜里留在舷窗上的一层薄雾。</p>
+      <p>这就是深水区的夜航规则：不追求读完，只记得自己曾在哪里停过。</p>
+      <div class="signature">— 深水区编辑部，写于一个没有月亮的晚上</div>
+    </article>
+  </main>
+  <footer class="wrap">DEEP WATER · A dark reading fixture for FishNote</footer>
+</body>
+</html>

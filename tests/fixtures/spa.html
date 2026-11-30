@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>单页应用 · 第一章</title>
+  <style>
+    :root { --bg: #f6f2e8; --ink: #20312d; --muted: #6f7e78; --accent: #176f65; --line: rgba(28, 51, 45, .13); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Segoe UI", "PingFang SC", sans-serif; }
+    header { height: 64px; display: flex; align-items: center; justify-content: space-between; max-width: 860px; margin: 0 auto; padding: 0 22px; border-bottom: 1px solid var(--line); }
+    .brand { font-weight: 700; letter-spacing: 1px; font-size: 13px; }
+    .brand span { color: var(--accent); }
+    nav { display: flex; gap: 6px; }
+    nav button { border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; background: transparent; color: var(--muted); font: inherit; font-size: 10px; cursor: pointer; }
+    nav button.active { color: var(--accent); border-color: var(--accent); background: rgba(23, 111, 101, .06); }
+    main { max-width: 760px; margin: 0 auto; padding: 58px 22px 80px; }
+    .eyebrow { color: var(--accent); font-size: 9px; letter-spacing: 2px; }
+    h1 { margin: 12px 0 15px; font-family: "Songti SC", "SimSun", serif; font-size: 38px; font-weight: 500; }
+    p { color: var(--muted); font-family: "Songti SC", "SimSun", serif; font-size: 16px; line-height: 2; }
+    .card { margin-top: 28px; padding: 20px; background: rgba(255, 253, 247, .7); border: 1px solid var(--line); border-radius: 4px; }
+    .card b { color: var(--accent); font-size: 11px; }
+    .footer { margin-top: 52px; padding-top: 17px; border-top: 1px solid var(--line); color: #96a19c; font-size: 9px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">SURFACE <span>/ 试验刊</span></div>
+    <nav aria-label="测试页面导航">
+      <button data-route="one" class="active">第一章</button>
+      <button data-route="two">第二章</button>
+    </nav>
+  </header>
+  <main>
+    <div class="eyebrow" id="eyebrow">CHAPTER ONE / 01</div>
+    <h1 id="title">页面没有刷新，<br>笔记也要知道我们换了地方</h1>
+    <p id="desc">这是一个用来测试前端路由的页面。点击右上角的“第二章”，地址栏会变化，但浏览器不会重新加载文档。鱼笺应当自动切换到第二章的笔记，并在返回时找回这一章写下的内容。</p>
+    <div class="card">
+      <b>TEST NOTE</b>
+      <p id="card-text">此刻你读到的是第一章。可以选中这句话，试一次高亮。</p>
+    </div>
+    <div class="footer" id="footer">SPA ROUTE · /spa/one · document not reloaded</div>
+  </main>
+  <script>
+    (function () {
+      const routes = {
+        one: {
+          title: '页面没有刷新，笔记也要知道我们换了地方',
+          eyebrow: 'CHAPTER ONE / 01',
+          desc: '这是一个用来测试前端路由的页面。点击右上角的“第二章”，地址栏会变化，但浏览器不会重新加载文档。鱼笺应当自动切换到第二章的笔记，并在返回时找回这一章写下的内容。',
+          card: '此刻你读到的是第一章。可以选中这句话，试一次高亮。',
+          pageTitle: '单页应用 · 第一章'
+        },
+        two: {
+          title: '第二章：不刷新页面，<br>也不丢失自己的位置',
+          eyebrow: 'CHAPTER TWO / 02',
+          desc: '如果你看到这行字，说明 pushState 已经生效，而文档没有被重新加载。笔记面板应该已经切换到另一条 URL 的上下文。',
+          card: '这是第二章的卡片文字。它和第一章属于不同的页面笔记。',
+          pageTitle: '单页应用 · 第二章'
+        }
+      };
+      function render(route, push) {
+        const data = routes[route] || routes.one;
+        if (push) history.pushState({ route }, '', '/spa/' + route);
+        document.title = data.pageTitle;
+        document.getElementById('eyebrow').textContent = data.eyebrow;
+        document.getElementById('title').innerHTML = data.title;
+        document.getElementById('desc').textContent = data.desc;
+        document.getElementById('card-text').textContent = data.card;
+        document.getElementById('footer').textContent = 'SPA ROUTE · /spa/' + route + ' · document not reloaded';
+        document.querySelectorAll('nav button').forEach((button) => {
+          button.classList.toggle('active', button.dataset.route === route);
+        });
+      }
+      document.querySelectorAll('nav button').forEach((button) => {
+        button.addEventListener('click', () => render(button.dataset.route, true));
+      });
+      window.addEventListener('popstate', () => {
+        const route = (location.pathname.split('/').pop() === 'two') ? 'two' : 'one';
+        render(route, false);
+      });
+      const initial = location.pathname.endsWith('/two') ? 'two' : 'one';
+      render(initial, false);
+    })();
+  </script>
+</body>
+</html>
