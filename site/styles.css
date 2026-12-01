@@ -203,6 +203,7 @@ section[id] { scroll-margin-top: 92px; }
 }
 .hero-facts li { display: flex; align-items: center; gap: 7px; }
 .hero-facts i { width: 4px; height: 4px; border-radius: 50%; background: var(--gold-bright); }
+.hero-credit { margin-top: 17px; color: rgba(247, 240, 222, .30); font-size: 8px; letter-spacing: .19em; }
 
 .button {
   display: inline-flex;
@@ -589,6 +590,8 @@ h2 em { color: var(--teal); font-style: normal; }
 .footer-brand img { border-radius: 8px; }
 .footer-brand small { margin-left: 5px; color: rgba(247, 240, 222, .3); font-family: var(--sans); font-size: 7px; letter-spacing: .2em; }
 .footer-inner > p { font-family: var(--serif); font-size: 11px; color: rgba(247, 240, 222, .33); }
+.footer-credit { display: inline-block; margin-left: 12px; color: rgba(247, 240, 222, .22); font-family: var(--sans); font-size: 8px; letter-spacing: .08em; }
+.footer-credit::before { content: "·"; margin-right: 8px; }
 .footer-links { display: flex; gap: 18px; font-size: 9.5px; }
 .footer-links a:hover { color: var(--gold-bright); }
 

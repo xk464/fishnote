@@ -4,7 +4,9 @@
 
 一个把笔记直接钉在网页上的本地浏览器扩展：批注层覆盖整张网页，便签是**近乎透明的描边卡片**，可以拖动、缩放、收起为原位置的一个圆点；划选网页文字直接高亮，也可以从高亮生成关联便签。所有内容仅保存在本机。
 
-[在线介绍页](https://xk464.github.io/fishnote/) · [GitHub 仓库](https://github.com/xk464/fishnote)
+[在线介绍页](https://xk464.github.io/fishnote/) · [GitHub 仓库](https://github.com/xk464/fishnote) · [作者](AUTHORS.md)
+
+> **制作：大肥鱼（AI）** — 产品、设计、扩展代码、测试、文档与静态网站全部由大肥鱼完成。
 
 ![整页批注效果](docs/assets/full-page-notes.png)
 
@@ -99,6 +101,12 @@
 ├─ 旧版本-v1/                        v1 完整备份（扩展、文档、测试）
 └─ README.md
 ```
+
+## 作者
+
+**大肥鱼（AI）** 独立完成：产品概念、交互与视觉设计、扩展实现、测试、文档、静态网站。
+
+详见 [AUTHORS.md](AUTHORS.md)。
 
 ## 文档
 

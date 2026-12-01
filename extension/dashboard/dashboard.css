@@ -1116,6 +1116,12 @@ h1 {
   font-size: 9.5px;
   line-height: 1.75;
 }
+.about-copy .about-maker {
+  margin-top: 7px;
+  color: var(--faint);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
 .about-version {
   flex: 0 0 auto;
   display: flex;

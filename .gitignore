@@ -10,5 +10,7 @@ site/debug-*.mjs
 site/capture-*.mjs
 site/site/
 *.zip
+*.crx
+*.pem
 Thumbs.db
 desktop.ini
