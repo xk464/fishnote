@@ -46,178 +46,113 @@
 
   function initDemo() {
     const stage = document.getElementById('demoStage');
-    const mark = document.getElementById('demoMark');
-    const anchor = document.getElementById('demoAnchor');
-    const line = document.getElementById('demoLine');
-    const note = document.getElementById('demoNote');
-    const point = document.getElementById('demoPoint');
+    const page = document.getElementById('demoPage');
+    const target = document.getElementById('demoTarget');
+    const tint = document.getElementById('demoTint');
+    const panel = document.getElementById('demoPanel');
+    const hint = document.getElementById('demoHint');
+    const row = document.querySelector('[data-demo-row]');
     const status = document.getElementById('demoStatus');
-    const collapse = document.querySelector('[data-demo-collapse]');
-    const cancel = document.querySelector('[data-demo-cancel]');
+    const toggle = document.querySelector('[data-demo-toggle]');
     const reset = document.querySelector('[data-demo-reset]');
-    const swatches = Array.from(document.querySelectorAll('[data-demo-color]'));
-    if (!stage || !mark || !anchor || !line || !note || !point || !status) return;
+    const resizer = document.getElementById('demoResizer');
+    if (!stage || !page || !target || !tint || !panel || !status) return;
 
-    const tones = {
-      yellow: { label: '亮黄', status: '亮黄色高亮；便签仍然留在原文旁边。' },
-      green: { label: '深红', status: '深红色高亮；深红使用浅色文字，适合标记重点。' },
-      pink: { label: '亮红', status: '亮红色高亮；想换颜色，直接点另一个色点。' },
-      blue: { label: '浅黄', status: '浅黄色高亮；高亮不会写入网页源码。' }
-    };
-    let collapsed = false;
-    let cancelled = false;
-    let activeTone = 'yellow';
+    let active = true;
     let frame = 0;
+    let resizing = false;
+    let resizeStartX = 0;
+    let resizeStartWidth = 0;
 
-    function stageRect() {
-      return stage.getBoundingClientRect();
-    }
-
-    function markAnchor() {
-      const rects = Array.from(mark.getClientRects()).filter((rect) => rect.width || rect.height);
-      const markRect = rects.length ? rects[rects.length - 1] : mark.getBoundingClientRect();
-      const frameRect = stageRect();
-      return {
-        x: markRect.right - frameRect.left - 5,
-        y: markRect.top - frameRect.top + markRect.height / 2
-      };
-    }
-
-    function drawLine(anchorX, anchorY) {
-      if (collapsed) {
-        line.style.opacity = '0';
-        return;
-      }
-      const frameRect = stageRect();
-      const noteRect = note.getBoundingClientRect();
-      const noteBox = {
-        left: noteRect.left - frameRect.left,
-        top: noteRect.top - frameRect.top,
-        right: noteRect.right - frameRect.left,
-        bottom: noteRect.bottom - frameRect.top
-      };
-      const endX = Math.max(noteBox.left, Math.min(noteBox.right, anchorX));
-      const endY = Math.max(noteBox.top, Math.min(noteBox.bottom, anchorY));
-      const dx = endX - anchorX;
-      const dy = endY - anchorY;
-      const length = Math.hypot(dx, dy);
-      if (length < 6) {
-        line.style.opacity = '0';
-        return;
-      }
-      const offset = 7;
-      const ux = dx / length;
-      const uy = dy / length;
-      const startX = anchorX + ux * offset;
-      const startY = anchorY + uy * offset;
-      const stopX = endX - ux * 2;
-      const stopY = endY - uy * 2;
-      const visibleLength = Math.hypot(stopX - startX, stopY - startY);
-      line.style.left = `${startX}px`;
-      line.style.top = `${startY}px`;
-      line.style.width = `${Math.max(0, visibleLength)}px`;
-      line.style.transform = `rotate(${Math.atan2(stopY - startY, stopX - startX)}rad)`;
-      line.style.opacity = '1';
-    }
-
-    function positionDemo() {
+    function positionTint() {
       frame = 0;
-      const frameRect = stageRect();
-      const anchorPoint = markAnchor();
-      anchor.style.left = `${anchorPoint.x - 6}px`;
-      anchor.style.top = `${anchorPoint.y - 6}px`;
-      point.style.left = `${anchorPoint.x}px`;
-      point.style.top = `${anchorPoint.y}px`;
-
-      if (collapsed) {
-        line.style.opacity = '0';
-        return;
-      }
-      const noteWidth = Math.min(note.offsetWidth || 294, Math.max(220, frameRect.width - 60));
-      const noteHeight = note.offsetHeight || 130;
-      let left = anchorPoint.x + 58;
-      let top = anchorPoint.y - noteHeight / 2;
-      if (frameRect.width < 620) {
-        left = 22;
-        top = anchorPoint.y + 74;
-      } else {
-        if (left + noteWidth > frameRect.width - 22) left = anchorPoint.x - noteWidth - 58;
-        left = Math.max(22, Math.min(frameRect.width - noteWidth - 22, left));
-        top = Math.max(22, Math.min(frameRect.height - noteHeight - 25, top));
-      }
-      top = Math.max(22, Math.min(frameRect.height - noteHeight - 25, top));
-      note.style.left = `${left}px`;
-      note.style.top = `${top}px`;
-      drawLine(anchorPoint.x, anchorPoint.y);
+      const pageRect = page.getBoundingClientRect();
+      const targetRect = target.getBoundingClientRect();
+      tint.style.left = `${Math.round(targetRect.left - pageRect.left)}px`;
+      tint.style.top = `${Math.round(targetRect.top - pageRect.top)}px`;
+      tint.style.width = `${Math.round(targetRect.width)}px`;
+      tint.style.height = `${Math.round(targetRect.height)}px`;
     }
 
     function schedulePosition() {
       if (frame) return;
-      frame = requestAnimationFrame(positionDemo);
+      frame = requestAnimationFrame(positionTint);
     }
 
-    function setTone(tone) {
-      if (!tones[tone]) return;
-      activeTone = tone;
-      cancelled = false;
-      mark.classList.remove('is-cancelled');
-      mark.dataset.tone = tone;
-      swatches.forEach((swatch) => swatch.classList.toggle('is-active', swatch.dataset.demoColor === tone));
-      status.textContent = tones[tone].status;
-      status.classList.add('is-accent');
-      schedulePosition();
+    function setActive(next, announce) {
+      active = Boolean(next);
+      tint.classList.toggle('is-active', active);
+      tint.setAttribute('aria-pressed', String(active));
+      stage.classList.toggle('is-hidden-note', !active);
+      if (hint) hint.hidden = active;
+      if (row) row.querySelector('.demo-row-state').textContent = active ? '收起' : '展开';
+      if (announce !== false) {
+        status.innerHTML = active
+          ? '便签已展开：<strong>元素颜色加深</strong>，右侧显示详情。再点一次收起。'
+          : '便签已隐藏：<strong>只保留淡色元素标记</strong>，再点一次重新展开。';
+        status.classList.add('is-accent');
+      }
     }
 
-    function setCollapsed(next) {
-      collapsed = next;
-      note.classList.toggle('is-hidden', collapsed);
-      point.hidden = !collapsed;
-      anchor.style.opacity = collapsed ? '1' : '0.76';
-      status.textContent = collapsed
-        ? '已收起为原位置圆点。卡片和引线都隐藏了，点圆点展开。'
-        : '便签已展开，按原来的偏移复位。';
-      status.classList.toggle('is-accent', collapsed);
-      schedulePosition();
+    function toggleNote() {
+      setActive(!active, true);
     }
 
-    if (collapse) {
-      collapse.addEventListener('click', () => setCollapsed(true));
-    }
-    point.addEventListener('click', () => setCollapsed(false));
-
-    swatches.forEach((swatch) => {
-      swatch.addEventListener('click', () => setTone(swatch.dataset.demoColor));
+    tint.addEventListener('click', toggleNote);
+    tint.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleNote();
+      }
     });
-
-    if (cancel) {
-      cancel.addEventListener('click', () => {
-        cancelled = true;
-        mark.classList.add('is-cancelled');
-        mark.removeAttribute('data-tone');
-        swatches.forEach((swatch) => swatch.classList.remove('is-active'));
-        status.textContent = '高亮已取消；便签仍然保留，可以继续阅读或重新选色。';
+    if (row) row.addEventListener('click', toggleNote);
+    if (toggle) toggle.addEventListener('click', toggleNote);
+    if (reset) {
+      reset.addEventListener('click', () => {
+        stage.style.setProperty('--demo-panel-width', '322px');
+        setActive(true, false);
+        status.innerHTML = '已重置：<strong>元素展开、面板 322px</strong>。点左侧色块或面板便签试试。';
         status.classList.add('is-accent');
         schedulePosition();
       });
     }
 
-    if (reset) {
-      reset.addEventListener('click', () => {
-        setTone('yellow');
-        setCollapsed(false);
-        status.textContent = '已重置演示：亮黄高亮、便签展开。点减号试试收起。';
+    if (resizer) {
+      resizer.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || window.innerWidth <= 760) return;
+        event.preventDefault();
+        resizing = true;
+        resizeStartX = event.clientX;
+        resizeStartWidth = parseFloat(getComputedStyle(panel).width) || 322;
+        try { resizer.setPointerCapture(event.pointerId); } catch (error) { /* ignore */ }
       });
+      window.addEventListener('pointermove', (event) => {
+        if (!resizing) return;
+        const next = Math.max(260, Math.min(380, resizeStartWidth - (event.clientX - resizeStartX)));
+        stage.style.setProperty('--demo-panel-width', `${Math.round(next)}px`);
+        schedulePosition();
+      });
+      const endResize = () => {
+        if (!resizing) return;
+        resizing = false;
+        status.innerHTML = `面板宽度已调到 <strong>${Math.round(parseFloat(getComputedStyle(panel).width))}px</strong>；真实扩展会记住这个宽度。`;
+        status.classList.add('is-accent');
+        schedulePosition();
+      };
+      window.addEventListener('pointerup', endResize);
+      window.addEventListener('pointercancel', endResize);
     }
 
     if ('ResizeObserver' in window) {
-      const resizeObserver = new ResizeObserver(schedulePosition);
-      resizeObserver.observe(stage);
-      resizeObserver.observe(note);
+      const observer = new ResizeObserver(schedulePosition);
+      observer.observe(page);
+      observer.observe(target);
+      observer.observe(panel);
     }
     window.addEventListener('resize', schedulePosition, { passive: true });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedulePosition).catch(() => {});
-    setCollapsed(false);
-    requestAnimationFrame(positionDemo);
+    setActive(true, false);
+    requestAnimationFrame(positionTint);
   }
 
   initDemo();

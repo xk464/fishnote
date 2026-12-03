@@ -458,7 +458,7 @@ async function handleSetSettings(payload) {
     const current = await readSettings();
     const patch = C.isPlainObject(payload.patch) ? payload.patch : {};
     const merged = { ...current };
-    const allowed = ['theme', 'layerOpen', 'selectionToolbar', 'defaultHighlightColor'];
+    const allowed = ['theme', 'layerOpen', 'selectionToolbar', 'defaultHighlightColor', 'panelWidth'];
     for (const key of allowed) {
       if (Object.prototype.hasOwnProperty.call(patch, key)) merged[key] = patch[key];
     }

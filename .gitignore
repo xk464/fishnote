@@ -6,6 +6,9 @@ tests/*.err.txt
 site-test-profile/
 site-test-*.log
 site/test-*.mjs
+site/test-*.out.txt
+site/test-*.err.txt
+site/test-artifacts/
 site/debug-*.mjs
 site/capture-*.mjs
 site/site/

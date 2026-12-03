@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "鱼笺 · 网页笔记",
   "short_name": "鱼笺",
-  "version": "2.1.0",
-  "description": "整页批注版：在网页任意位置贴透明便签、拖动缩放、直接高亮网页文字；本地保存，支持跳转与新标签页跟随。",
+  "version": "2.2.0",
+  "description": "元素色块版：点网页元素，在右侧可缩放面板写便签；点击元素切换显隐，直接高亮文字，数据只在本机。",
   "minimum_chrome_version": "111",
   "permissions": [
     "storage",

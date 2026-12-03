@@ -41,7 +41,12 @@
     composerTimer: null,
     composerStatus: '',
     editingNoteId: null,
+    selectedNoteId: null,
     indexOpen: false,
+    panelResizing: false,
+    panelResizeStartX: 0,
+    panelResizeStartWidth: 0,
+    panelResizePointerId: null,
     selection: null,
     selectionTimer: null,
     highlightRanges: new Map(),
@@ -333,7 +338,7 @@
 
     refs.indexButton = el('button', {
       className: 'fn-dock-btn is-icon',
-      attrs: { type: 'button', title: '本页批注索引', 'aria-label': '打开本页批注索引', 'aria-expanded': 'false' },
+      attrs: { type: 'button', title: '本页批注面板', 'aria-label': '打开本页批注面板', 'aria-expanded': 'false' },
       dataset: { action: 'toggle-index' }
     }, [makeIcon('list', 15)]);
 
@@ -379,7 +384,7 @@
       attrs: { role: 'status' }
     }, [
       makeIcon('pin', 14),
-      el('span', { text: '点击网页任意位置放置便签' }),
+      el('span', { text: '点击网页元素，在右侧写便签' }),
       el('kbd', { text: 'Esc' }),
       el('button', {
         className: 'fn-hint-close',
@@ -395,19 +400,51 @@
 
     refs.selectionToolbar = buildSelectionToolbar();
 
-    refs.indexSub = el('span', { className: 'fn-index-sub', text: '' });
-    refs.indexBody = el('div', { className: 'fn-index-body' });
-    refs.indexPanel = el('div', { className: 'fn-index-panel', attrs: { hidden: '', role: 'dialog', 'aria-label': '本页批注索引' } }, [
-      el('div', { className: 'fn-index-head' }, [
-        el('span', { className: 'fn-index-title', text: '本页批注' }),
-        refs.indexSub,
-        el('button', {
-          className: 'fn-index-close',
-          attrs: { type: 'button', 'aria-label': '关闭本页批注索引', title: '关闭' },
-          dataset: { action: 'close-index' }
-        }, [makeIcon('close', 13)])
+    refs.indexSub = el('span', { className: 'fn-panel-sub', text: '' });
+    refs.indexBody = el('div', { className: 'fn-panel-body' });
+    refs.panelResizer = el('div', {
+      className: 'fn-panel-resizer',
+      attrs: {
+        role: 'separator',
+        'aria-orientation': 'vertical',
+        'aria-label': '拖动调整批注面板宽度',
+        title: '拖动调整面板宽度',
+        tabindex: '0'
+      }
+    });
+    refs.indexPanel = el('aside', {
+      className: 'fn-notes-panel',
+      attrs: { hidden: '', 'aria-label': '本页批注面板' }
+    }, [
+      refs.panelResizer,
+      el('header', { className: 'fn-panel-head' }, [
+        el('div', { className: 'fn-panel-heading' }, [
+          el('span', { className: 'fn-panel-kicker', text: '本页批注' }),
+          refs.indexSub
+        ]),
+        el('div', { className: 'fn-panel-actions' }, [
+          el('button', {
+            className: 'fn-panel-action',
+            attrs: { type: 'button', title: '贴一张新便签', 'aria-label': '贴一张新便签' },
+            dataset: { action: 'start-placing' }
+          }, [makeIcon('plus', 14)]),
+          el('button', {
+            className: 'fn-panel-action',
+            attrs: { type: 'button', title: '全部批注', 'aria-label': '打开全部批注' },
+            dataset: { action: 'open-library' }
+          }, [makeIcon('library', 14)]),
+          el('button', {
+            className: 'fn-panel-action fn-panel-close',
+            attrs: { type: 'button', title: '收起右侧面板', 'aria-label': '收起右侧面板' },
+            dataset: { action: 'close-index' }
+          }, [makeIcon('close', 13)])
+        ])
       ]),
-      refs.indexBody
+      refs.indexBody,
+      el('footer', { className: 'fn-panel-foot' }, [
+        el('span', { text: '点击网页色块展开 / 隐藏便签' }),
+        el('span', { text: '拖动左边缘缩放' })
+      ])
     ]);
 
     refs.locatorFlash = el('div', { className: 'fn-locator-flash', attrs: { 'aria-hidden': 'true' } });
@@ -521,7 +558,10 @@
   function bindEvents() {
     uiShadow.addEventListener('click', handleUiClick);
     uiShadow.addEventListener('pointerdown', (event) => event.stopPropagation());
-    uiShadow.addEventListener('keydown', (event) => event.stopPropagation());
+    uiShadow.addEventListener('keydown', handleUiKeydown);
+    uiShadow.addEventListener('input', handleUiInput);
+    refs.panelResizer.addEventListener('pointerdown', startPanelResize);
+    refs.panelResizer.addEventListener('keydown', handlePanelResizerKeydown);
     pageShadow.addEventListener('click', handlePageClick);
     pageShadow.addEventListener('pointerdown', handlePagePointerDown);
     pageShadow.addEventListener('dblclick', handlePageDoubleClick);
@@ -554,6 +594,9 @@
     window.addEventListener('pointermove', handleNoteGestureMove, true);
     window.addEventListener('pointerup', handleNoteGestureEnd, true);
     window.addEventListener('pointercancel', handleNoteGestureCancel, true);
+    window.addEventListener('pointermove', handlePanelResizeMove, true);
+    window.addEventListener('pointerup', endPanelResize, true);
+    window.addEventListener('pointercancel', endPanelResize, true);
     window.addEventListener('scroll', handlePageScroll, { capture: true, passive: true });
     document.addEventListener('scroll', handlePageScroll, { capture: true, passive: true });
     window.addEventListener('scroll', () => hideSelectionToolbar(), { passive: true });
@@ -730,6 +773,8 @@
 
     state.settings = C.normalizeSettings(response.settings);
     state.page = response.page;
+    state.selectedNoteId = null;
+    state.editingNoteId = null;
     state.page.isNew = Boolean(response.page.isNew);
     state.currentTitle = document.title || response.page.title;
     state.lastPageSignature = pageSignature(state.page);
@@ -744,8 +789,11 @@
     applyTheme();
     if (state.settings.layerOpen) {
       state.layerOpen = true;
+      state.indexOpen = true;
       showLayerVisual();
+      updatePanelLayout();
       renderOverlay();
+      renderIndex();
       rebuildHighlights();
       scheduleHighlightRestores();
     } else {
@@ -788,14 +836,18 @@
     state.layerOpen = open;
     state.settings.layerOpen = open;
     if (open) {
+      state.indexOpen = true;
       showLayerVisual();
+      updatePanelLayout();
       renderOverlay();
+      renderIndex();
       rebuildHighlights();
       scheduleHighlightRestores();
       updateChrome();
+      if (state.composer) requestAnimationFrame(() => focusComposer());
       if (opts.announce) {
         const total = pageStats().total;
-        showToast(total ? '批注层已打开，便签都在原位置' : '点「贴便签」，再点网页任意位置开始', { duration: 2800 });
+        showToast(total ? '批注层已打开，点网页色块展开便签' : '点「贴便签」，再点网页元素开始', { duration: 2800 });
       }
     } else {
       hideLayerVisual();
@@ -861,12 +913,12 @@
       if (!state.page || state.pageLoading) {
         refs.dockCount.textContent = '正在读取本页…';
       } else if (!total) {
-        refs.dockCount.textContent = '本页 · 在任意位置落笔';
+        refs.dockCount.textContent = '本页 · 点元素写便签';
       } else {
         refs.dockCount.textContent = `${stats.notes} 条便签 · ${stats.highlights} 处高亮`;
       }
     }
-    if (state.indexOpen) renderIndex();
+    updatePanelLayout();
   }
 
   function applyTheme() {
@@ -1361,18 +1413,142 @@
     return wrap;
   }
 
+  function groupPageNotes() {
+    const groups = new Map();
+    const notes = state.page && Array.isArray(state.page.notes) ? state.page.notes : [];
+    for (const note of notes) {
+      const key = note.anchor && note.anchor.path ? note.anchor.path : `fallback:${note.id}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(note);
+    }
+    return groups;
+  }
+
+  function buildElementTint(group, primary) {
+    const linked = getLinkedHighlight(primary);
+    const tint = el('button', {
+      className: `fn-element-tint${group.some((note) => note.id === state.selectedNoteId) ? ' is-active' : ''}${linked ? ` color-${linked.color}` : ''}`,
+      attrs: {
+        type: 'button',
+        title: group.length > 1 ? `${group.length} 条便签 · 点击展开/隐藏` : '点击展开/隐藏便签',
+        'aria-label': group.length > 1 ? `${group.length} 条便签，点击展开或隐藏` : '点击展开或隐藏便签'
+      },
+      dataset: { action: 'toggle-tint', id: primary.id }
+    });
+    if (group.length > 1) {
+      tint.appendChild(el('span', {
+        className: 'fn-tint-count',
+        text: String(group.length),
+        attrs: { 'aria-hidden': 'true' }
+      }));
+    }
+    return tint;
+  }
+
+  function buildDraftTint(anchor) {
+    const tint = el('div', {
+      className: 'fn-element-tint is-draft',
+      attrs: { 'aria-hidden': 'true' }
+    });
+    tint.dataset.draft = 'true';
+    tint._anchor = anchor;
+    return tint;
+  }
+
+  function anchorElement(anchor) {
+    if (!anchor || !anchor.path) return null;
+    try {
+      const node = evaluateXPath(anchor.path);
+      return node && node.isConnected ? node : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function intersectRect(a, b) {
+    const left = Math.max(a.left, b.left);
+    const top = Math.max(a.top, b.top);
+    const right = Math.min(a.right, b.right);
+    const bottom = Math.min(a.bottom, b.bottom);
+    if (right - left < 2 || bottom - top < 2) return null;
+    return { left, top, right, bottom };
+  }
+
+  function visibleAnchorRect(anchor) {
+    const element = anchorElement(anchor);
+    if (!element) {
+      const point = resolveAnchorPoint(anchor);
+      return {
+        left: Math.max(0, point.x - 70),
+        top: Math.max(0, point.y - 24),
+        width: 160,
+        height: 54
+      };
+    }
+    const viewportRect = element.getBoundingClientRect();
+    let clipped = {
+      left: viewportRect.left,
+      top: viewportRect.top,
+      right: viewportRect.right,
+      bottom: viewportRect.bottom
+    };
+    if (viewportRect.width < 2 || viewportRect.height < 2) return null;
+    for (const container of state.scrollTargets.keys()) {
+      if (!container.contains(element)) continue;
+      const bounds = container.getBoundingClientRect();
+      clipped = intersectRect(clipped, {
+        left: bounds.left,
+        top: bounds.top,
+        right: bounds.right,
+        bottom: bounds.bottom
+      });
+      if (!clipped) return null;
+    }
+    return {
+      left: clipped.left + window.scrollX,
+      top: clipped.top + window.scrollY,
+      width: clipped.right - clipped.left,
+      height: clipped.bottom - clipped.top
+    };
+  }
+
+  function positionOneTint(tint, anchor) {
+    const rect = visibleAnchorRect(anchor);
+    if (!rect) {
+      tint.hidden = true;
+      return;
+    }
+    tint.hidden = false;
+    tint.style.left = `${Math.round(rect.left)}px`;
+    tint.style.top = `${Math.round(rect.top)}px`;
+    tint.style.width = `${Math.round(rect.width)}px`;
+    tint.style.height = `${Math.round(rect.height)}px`;
+  }
+
+  function positionElementTints() {
+    if (!notesCanvas || !state.page) return;
+    for (const tint of notesCanvas.querySelectorAll('.fn-element-tint')) {
+      if (tint.dataset.draft === 'true') {
+        positionOneTint(tint, tint._anchor);
+        continue;
+      }
+      const note = state.page.notes.find((item) => item.id === tint.dataset.id);
+      if (!note) continue;
+      positionOneTint(tint, note.anchor);
+    }
+  }
+
   function renderOverlay() {
     if (!notesCanvas || !state.layerOpen) return;
     updatePageBounds();
-    notesCanvas.replaceChildren();
-    const notes = state.page && Array.isArray(state.page.notes) ? state.page.notes : [];
-    for (let index = 0; index < notes.length; index += 1) {
-      notesCanvas.appendChild(buildNoteWrap(notes[index], index));
-    }
-    const composer = buildComposerWrap();
-    if (composer) notesCanvas.appendChild(composer);
     ensureScrollTracking();
-    positionAllWraps();
+    notesCanvas.replaceChildren();
+    const groups = groupPageNotes();
+    for (const group of groups.values()) {
+      notesCanvas.appendChild(buildElementTint(group, group[0]));
+    }
+    if (state.composer) notesCanvas.appendChild(buildDraftTint(state.composer.anchor));
+    positionElementTints();
     updateComposerChrome();
     if (state.indexOpen) renderIndex();
     updateChrome();
@@ -1441,15 +1617,16 @@
     if (!state.layerOpen) return;
     updatePageBounds();
     ensureScrollTracking();
-    positionAllWraps();
+    positionElementTints();
     if (state.indexOpen) renderIndex();
   }
 
   function handlePageScroll(event) {
     if (!state.layerOpen) return;
     const target = event ? event.target : null;
-    // 页面本身滚动时，绝对定位的便签会自然跟随，不需要重排。
+    // 元素色块按元素 rect 定位，窗口滚动也重排一次，兼顾 sticky 与懒加载布局。
     if (!target || target === window || target === document || target === document.documentElement || target === document.body) {
+      schedulePageReposition();
       return;
     }
     schedulePageReposition();
@@ -1460,7 +1637,7 @@
     state.repositionFrame = requestAnimationFrame(() => {
       state.repositionFrame = 0;
       if (!state.layerOpen) return;
-      positionAllWraps();
+      positionElementTints();
     });
   }
 
@@ -1550,7 +1727,9 @@
   }
 
   function focusComposer() {
-    const editor = notesCanvas && notesCanvas.querySelector('.fn-composer-editor');
+    const editor = refs.composerEditor && refs.composerEditor.isConnected
+      ? refs.composerEditor
+      : refs.indexBody && refs.indexBody.querySelector('.fn-panel-textarea');
     if (!editor) return;
     try {
       editor.focus({ preventScroll: true });
@@ -1575,98 +1754,298 @@
   // 本页索引
   // ---------------------------------------------------------------
 
+  function maxPanelWidthForViewport() {
+    if (window.innerWidth <= 760) return 620;
+    return Math.max(300, Math.min(620, window.innerWidth - 380));
+  }
+
+  function updatePanelLayout() {
+    if (!refs.indexPanel || !uiWrapper) return;
+    const open = state.layerOpen && state.indexOpen;
+    const requested = C.normalizeSettings(state.settings).panelWidth;
+    const width = Math.min(requested, maxPanelWidthForViewport());
+    refs.indexPanel.hidden = !open;
+    refs.indexPanel.style.setProperty('--fn-panel-width', `${width}px`);
+    uiWrapper.style.setProperty('--fn-panel-width', open ? `${width}px` : '0px');
+    if (refs.indexButton) refs.indexButton.setAttribute('aria-expanded', String(state.indexOpen));
+  }
+
   function openIndex() {
+    if (!state.layerOpen) setLayerOpen(true, { persist: true });
     state.indexOpen = true;
-    refs.indexPanel.hidden = false;
+    updatePanelLayout();
     renderIndex();
     updateChrome();
+    if (state.composer) requestAnimationFrame(() => focusComposer());
   }
 
   function closeIndex() {
     state.indexOpen = false;
-    if (refs.indexPanel) refs.indexPanel.hidden = true;
+    state.selectedNoteId = null;
+    state.editingNoteId = null;
+    refs.composerEditor = null;
+    refs.noteEditor = null;
+    if (refs.indexBody) refs.indexBody.replaceChildren();
+    updatePanelLayout();
+    if (state.layerOpen) renderOverlay();
     updateChrome();
   }
 
+  function panelSectionTitle(text) {
+    return el('div', { className: 'fn-panel-section-title', text });
+  }
+
+  function appendComposerPanel(container) {
+    const composer = state.composer;
+    const section = el('section', { className: 'fn-panel-composer' });
+    section.appendChild(el('div', { className: 'fn-panel-section-head' }, [
+      el('span', { className: 'fn-panel-card-kicker', text: '新便签' }),
+      el('span', {
+        className: 'fn-panel-anchor-tag',
+        text: `钉在 <${(composer.anchor && composer.anchor.tag) || '网页元素'}>`
+      })
+    ]));
+    if (composer.quote) {
+      section.appendChild(el('div', { className: 'fn-panel-quote', text: composer.quote }));
+    }
+    const editor = el('textarea', {
+      className: 'fn-panel-textarea',
+      attrs: {
+        'aria-label': '新便签内容',
+        maxlength: String(C.NOTE_MAX_LENGTH),
+        placeholder: '写下读到这里时的想法…'
+      }
+    });
+    editor.value = composer.text || '';
+    refs.composerEditor = editor;
+    section.appendChild(editor);
+    refs.composerState = el('span', { className: 'fn-panel-state' });
+    refs.composerCharCount = el('span', { className: 'fn-panel-count' });
+    section.appendChild(el('div', { className: 'fn-panel-editor-meta' }, [
+      refs.composerState,
+      refs.composerCharCount
+    ]));
+    refs.composerSaveButton = el('button', {
+      className: 'fn-panel-btn is-primary',
+      attrs: { type: 'button' },
+      dataset: { action: 'save-note' }
+    }, [el('span', { text: '贴上去' })]);
+    section.appendChild(el('div', { className: 'fn-panel-editor-actions' }, [
+      el('button', {
+        className: 'fn-panel-btn',
+        attrs: { type: 'button' },
+        dataset: { action: 'cancel-composer' }
+      }, [el('span', { text: '取消' })]),
+      refs.composerSaveButton
+    ]));
+    container.appendChild(section);
+    updateComposerChrome();
+  }
+
+  function appendSelectedNote(container, note) {
+    const highlight = getLinkedHighlight(note);
+    const section = el('section', { className: 'fn-panel-selected' });
+    section.appendChild(el('div', { className: 'fn-panel-section-head' }, [
+      el('span', { className: `fn-mini-dot fn-dot-${highlight ? highlight.color : 'yellow'}`, attrs: { 'aria-hidden': 'true' } }),
+      el('span', { className: 'fn-panel-card-kicker', text: '正在查看' }),
+      el('span', { className: 'fn-panel-time', text: friendlyTime(note.createdAt) })
+    ]));
+    if (note.quote) section.appendChild(el('div', { className: 'fn-panel-quote', text: note.quote }));
+    if (state.editingNoteId === note.id) {
+      const editor = el('textarea', {
+        className: 'fn-panel-textarea',
+        attrs: { 'aria-label': '编辑便签内容', maxlength: String(C.NOTE_MAX_LENGTH) }
+      });
+      editor.value = note.text;
+      refs.noteEditor = editor;
+      section.appendChild(editor);
+      section.appendChild(el('div', { className: 'fn-panel-editor-actions' }, [
+        el('button', {
+          className: 'fn-panel-btn',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-cancel-edit' }
+        }, [el('span', { text: '取消' })]),
+        el('button', {
+          className: 'fn-panel-btn is-primary',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-save-edit', id: note.id }
+        }, [el('span', { text: '保存修改' })])
+      ]));
+    } else {
+      section.appendChild(el('div', { className: 'fn-panel-note-text', text: note.text }));
+      section.appendChild(el('div', { className: 'fn-panel-anchor-line' }, [
+        el('span', { text: `锚点：<${(note.anchor && note.anchor.tag) || '网页元素'}>` }),
+        note.quote ? el('span', { text: '含高亮原文' }) : el('span', { text: '本地保存' })
+      ]));
+      section.appendChild(el('div', { className: 'fn-panel-note-actions' }, [
+        el('button', {
+          className: 'fn-panel-btn',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-edit-note', id: note.id }
+        }, [makeIcon('edit', 12), el('span', { text: '编辑' })]),
+        el('button', {
+          className: 'fn-panel-btn',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-locate-note', id: note.id }
+        }, [makeIcon('locate', 12), el('span', { text: '定位' })]),
+        el('button', {
+          className: 'fn-panel-btn',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-copy-note', id: note.id }
+        }, [makeIcon('copy', 12), el('span', { text: '复制' })]),
+        el('button', {
+          className: 'fn-panel-btn is-danger',
+          attrs: { type: 'button' },
+          dataset: { action: 'panel-delete-note', id: note.id }
+        }, [makeIcon('trash', 12), el('span', { text: '删除' })])
+      ]));
+    }
+    container.appendChild(section);
+  }
+
+  function appendNotesList(container) {
+    if (!state.page || !state.page.notes.length) return;
+    const section = el('section', { className: 'fn-panel-list-section' });
+    section.appendChild(panelSectionTitle(`本页便签 · ${state.page.notes.length}`));
+    for (const note of state.page.notes) {
+      const highlight = getLinkedHighlight(note);
+      const color = highlight ? highlight.color : 'yellow';
+      const row = el('button', {
+        className: `fn-panel-note-row${note.id === state.selectedNoteId ? ' is-selected' : ''}`,
+        attrs: {
+          type: 'button',
+          'aria-pressed': String(note.id === state.selectedNoteId),
+          title: note.id === state.selectedNoteId ? '再次点击收起这条便签' : '展开这条便签'
+        },
+        dataset: { action: 'panel-select-note', id: note.id }
+      }, [
+        el('span', { className: `fn-mini-dot fn-dot-${color}`, attrs: { 'aria-hidden': 'true' } }),
+        el('span', { className: 'fn-panel-row-copy' }, [
+          el('span', { className: 'fn-panel-row-text', text: note.text }),
+          el('span', { className: 'fn-panel-row-meta', text: `${friendlyTime(note.createdAt)} · <${(note.anchor && note.anchor.tag) || '网页元素'}>` })
+        ]),
+        el('span', { className: 'fn-panel-row-state', text: note.id === state.selectedNoteId ? '收起' : '展开' })
+      ]);
+      section.appendChild(row);
+    }
+    container.appendChild(section);
+  }
+
+  function appendHighlightsList(container) {
+    if (!state.page || !state.page.highlights.length) return;
+    const section = el('section', { className: 'fn-panel-list-section' });
+    section.appendChild(panelSectionTitle(`本页高亮 · ${state.page.highlights.length}`));
+    for (const highlight of state.page.highlights) {
+      const row = el('div', {
+        className: 'fn-panel-highlight-row',
+        dataset: { id: highlight.id }
+      }, [
+        el('span', { className: `fn-mini-dot fn-dot-${highlight.color}`, attrs: { 'aria-hidden': 'true' } }),
+        el('button', {
+          className: 'fn-panel-row-copy',
+          attrs: { type: 'button', title: '定位这处高亮' },
+          dataset: { action: 'panel-locate-highlight', id: highlight.id }
+        }, [
+          el('span', { className: 'fn-panel-row-text', text: highlight.quote }),
+          el('span', { className: 'fn-panel-row-meta', text: `${friendlyTime(highlight.createdAt)}${highlight.noteId ? ' · 已关联便签' : ''}` })
+        ]),
+        el('div', { className: 'fn-panel-row-actions' }, [
+          iconMiniButton('定位高亮', 'locate', 'panel-locate-highlight', highlight.id),
+          iconMiniButton('删除高亮', 'trash', 'panel-delete-highlight', highlight.id, true)
+        ])
+      ]);
+      section.appendChild(row);
+    }
+    container.appendChild(section);
+  }
+
   function renderIndex() {
-    if (!refs.indexBody) return;
+    if (!refs.indexBody || !state.indexOpen) return;
+    const scrollTop = refs.indexBody.scrollTop;
+    if (state.selectedNoteId || state.editingNoteId) {
+      const selectedExists = state.page && state.page.notes.some((note) => note.id === state.selectedNoteId);
+      if (!selectedExists) {
+        state.selectedNoteId = null;
+        state.editingNoteId = null;
+      }
+    }
     refs.indexBody.replaceChildren();
+    refs.composerEditor = null;
+    refs.noteEditor = null;
     const stats = pageStats();
     refs.indexSub.textContent = `${stats.notes} 便签 · ${stats.highlights} 高亮`;
-    if (!state.page || (!stats.notes && !stats.highlights)) {
-      refs.indexBody.appendChild(el('div', {
-        className: 'fn-index-empty',
-        text: '这一页还没有批注。点“贴便签”，再点网页上的任意位置试试。'
-      }));
+    if (state.composer) appendComposerPanel(refs.indexBody);
+    const selected = state.page && state.selectedNoteId
+      ? state.page.notes.find((note) => note.id === state.selectedNoteId)
+      : null;
+    if (selected) appendSelectedNote(refs.indexBody, selected);
+    appendNotesList(refs.indexBody);
+    appendHighlightsList(refs.indexBody);
+    if (!state.composer && !selected && !stats.notes && !stats.highlights) {
+      refs.indexBody.appendChild(el('div', { className: 'fn-panel-empty' }, [
+        el('div', { className: 'fn-panel-empty-mark', text: '“' }),
+        el('p', { text: '这一页还没有批注。点“贴便签”，再点网页上的任意元素。' }),
+        el('button', {
+          className: 'fn-panel-btn is-primary',
+          attrs: { type: 'button' },
+          dataset: { action: 'start-placing' }
+        }, [el('span', { text: '贴第一张便签' })])
+      ]));
+    }
+    refs.indexBody.scrollTop = scrollTop;
+  }
+
+  function selectNote(noteId, options) {
+    const opts = options || {};
+    if (!state.page) return;
+    if (state.composer) {
+      state.indexOpen = true;
+      updatePanelLayout();
+      renderIndex();
+      updateChrome();
+      showToast('先保存或取消当前新便签');
+      requestAnimationFrame(() => focusComposer());
       return;
     }
-    if (stats.notes) {
-      const section = el('div', { className: 'fn-index-section' });
-      section.appendChild(el('div', { className: 'fn-index-section-title', text: '本页便签' }));
-      for (const note of state.page.notes) {
-        const row = el('div', { className: 'fn-index-row' });
-        const highlight = getLinkedHighlight(note);
-        if (highlight) {
-          row.appendChild(el('span', { className: `fn-index-swatch fn-dot-${highlight.color}`, attrs: { 'aria-hidden': 'true' } }));
-        } else {
-          row.appendChild(el('span', { className: 'fn-index-swatch fn-dot-yellow', attrs: { 'aria-hidden': 'true' } }));
-        }
-        const main = el('button', {
-          className: 'fn-index-row-main',
-          attrs: { type: 'button', title: '定位这条便签' },
-          dataset: { action: 'index-locate-note', id: note.id }
-        }, [
-          el('div', { className: 'fn-index-row-snippet', text: note.text }),
-          el('div', { className: 'fn-index-row-meta', text: `${friendlyTime(note.createdAt)}${note.quote ? ' · 含高亮原文' : ''}${note.collapsed ? ' · 已收起' : ''}` })
-        ]);
-        const actions = el('div', { className: 'fn-index-row-actions' }, [
-          iconMiniButton('定位便签', 'locate', 'index-locate-note', note.id),
-          iconMiniButton('删除便签', 'trash', 'index-delete-note', note.id, true)
-        ]);
-        row.append(main, actions);
-        section.appendChild(row);
-      }
-      refs.indexBody.appendChild(section);
+    const note = state.page.notes.find((item) => item.id === noteId);
+    if (!note) return;
+    if (state.selectedNoteId === noteId && opts.toggle) {
+      state.selectedNoteId = null;
+      state.editingNoteId = null;
+      renderOverlay();
+      renderIndex();
+      updateChrome();
+      return;
     }
-    if (stats.highlights) {
-      const section = el('div', { className: 'fn-index-section' });
-      section.appendChild(el('div', { className: 'fn-index-section-title', text: '本页高亮' }));
-      for (const highlight of state.page.highlights) {
-        const row = el('div', { className: 'fn-index-row' });
-        row.appendChild(el('span', {
-          className: `fn-index-swatch fn-dot-${highlight.color}`,
-          attrs: { 'aria-hidden': 'true' }
-        }));
-        const main = el('button', {
-          className: 'fn-index-row-main',
-          attrs: { type: 'button', title: '定位这处高亮' },
-          dataset: { action: 'index-locate-highlight', id: highlight.id }
-        }, [
-          el('div', { className: 'fn-index-row-snippet', text: highlight.quote }),
-          el('div', { className: 'fn-index-row-meta', text: `${friendlyTime(highlight.createdAt)}${highlight.noteId ? ' · 已关联便签' : ''}` })
-        ]);
-        const actions = el('div', { className: 'fn-index-row-actions' }, [
-          iconMiniButton('定位高亮', 'locate', 'index-locate-highlight', highlight.id),
-          iconMiniButton('删除高亮', 'trash', 'index-delete-highlight', highlight.id, true)
-        ]);
-        row.append(main, actions);
-        section.appendChild(row);
-      }
-      refs.indexBody.appendChild(section);
-    }
+    state.selectedNoteId = noteId;
+    state.editingNoteId = null;
+    state.indexOpen = true;
+    updatePanelLayout();
+    renderOverlay();
+    renderIndex();
+    updateChrome();
+    requestAnimationFrame(() => {
+      const detail = refs.indexBody && refs.indexBody.querySelector('.fn-panel-selected');
+      if (detail) detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
 
   function locateNote(noteId) {
     if (!noteId) return;
     if (!state.layerOpen) setLayerOpen(true, { persist: true });
-    const wrap = notesCanvas.querySelector(`[data-kind="note"][data-note-id="${cssEscape(noteId)}"]`);
-    if (!wrap) {
+    const note = state.page && state.page.notes.find((item) => item.id === noteId);
+    if (!note) {
       showToast('这条便签暂时不在页面上', { error: true });
       return;
     }
-    wrap.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    wrap.classList.add('is-active');
-    setTimeout(() => wrap.classList.remove('is-active'), 1700);
+    selectNote(noteId);
+    const element = anchorElement(note.anchor);
+    if (element) {
+      element.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else {
+      const point = resolveAnchorPoint(note.anchor);
+      window.scrollTo({ top: Math.max(0, point.y - window.innerHeight / 2), behavior: 'smooth' });
+    }
   }
 
   // ---------------------------------------------------------------
@@ -1748,26 +2127,28 @@
     state.composerSaving = false;
     state.composerStatus = opts.status || '';
     state.editingNoteId = null;
+    state.selectedNoteId = null;
+    state.indexOpen = true;
     setPlacing(false);
     hideSelectionToolbar();
-    closeIndex();
+    updatePanelLayout();
     renderOverlay();
-    requestAnimationFrame(() => {
-      focusComposer();
-      const wrap = notesCanvas && notesCanvas.querySelector('[data-kind="composer"]');
-      if (wrap) wrap.classList.add('is-new');
-    });
+    renderIndex();
+    updateChrome();
+    requestAnimationFrame(() => focusComposer());
   }
 
   function handlePageInput(event) {
     event.stopPropagation();
     const target = event.target;
-    if (target === refs.composerEditor || (target && target.classList && target.classList.contains('fn-composer-editor'))) {
-      handleComposerInput();
-      return;
-    }
     if (target && target.classList && target.classList.contains('fn-inline-edit')) {
       updateInlineEditState(target);
+    }
+  }
+
+  function handleUiInput(event) {
+    if (event.target === refs.composerEditor) {
+      handleComposerInput();
     }
   }
 
@@ -1912,19 +2293,13 @@
     state.composer = null;
     state.composerDirty = false;
     state.composerStatus = '';
-    state.newNoteId = response.note ? response.note.id : null;
-    if (state.newNoteTimer) clearTimeout(state.newNoteTimer);
-    state.newNoteTimer = setTimeout(() => {
-      state.newNoteTimer = null;
-      if (notesCanvas) {
-        for (const wrap of notesCanvas.querySelectorAll('.fn-note-wrap.is-new')) wrap.classList.remove('is-new');
-      }
-      state.newNoteId = null;
-    }, 1400);
+    state.selectedNoteId = response.note ? response.note.id : null;
+    state.indexOpen = true;
+    updatePanelLayout();
     renderOverlay();
+    renderIndex();
     rebuildHighlights();
     updateChrome();
-    renderIndexIfOpen();
     showToast(response.note && response.note.highlightId ? '已贴好，便签已经关联这处高亮' : '便签已贴到网页上');
   }
 
@@ -1951,8 +2326,8 @@
     state.composerDirty = false;
     state.composerStatus = '';
     renderOverlay();
+    renderIndex();
     updateChrome();
-    renderIndexIfOpen();
     if (hadHighlight) showToast('便签已取消，高亮保留在网页上');
   }
 
@@ -1966,9 +2341,7 @@
 
   async function saveEditedNote(noteId) {
     if (!noteId) return;
-    const wrap = notesCanvas.querySelector(`[data-kind="note"][data-note-id="${cssEscape(noteId)}"]`);
-    if (!wrap) return;
-    const editor = wrap.querySelector('.fn-inline-edit');
+    const editor = refs.noteEditor && refs.noteEditor.isConnected ? refs.noteEditor : null;
     if (!editor) return;
     const text = editor.value.trim();
     if (!text) {
@@ -1976,10 +2349,10 @@
       editor.focus();
       return;
     }
-    const button = wrap.querySelector('[data-action="save-edit"]');
+    const button = refs.indexBody && refs.indexBody.querySelector('[data-action="panel-save-edit"]');
     if (button) {
       button.disabled = true;
-      button.textContent = '保存中…';
+      button.querySelector('span').textContent = '保存中…';
     }
     const keyAtSend = state.currentKey;
     const response = await sendToBackground('UPDATE_NOTE', {
@@ -1991,7 +2364,7 @@
     if (!response || !response.ok) {
       if (button) {
         button.disabled = false;
-        button.textContent = '保存修改';
+        button.querySelector('span').textContent = '保存修改';
       }
       showToast((response && response.error) || '修改保存失败', { error: true });
       return;
@@ -2000,10 +2373,11 @@
     state.page = response.page;
     state.lastPageSignature = pageSignature(state.page);
     state.editingNoteId = null;
+    state.selectedNoteId = noteId;
     renderOverlay();
+    renderIndex();
     rebuildHighlights();
     updateChrome();
-    renderIndexIfOpen();
     showToast('便签修改已保存');
   }
 
@@ -2028,10 +2402,11 @@
     state.page = response.page;
     state.lastPageSignature = pageSignature(state.page);
     if (state.editingNoteId === noteId) state.editingNoteId = null;
+    if (state.selectedNoteId === noteId) state.selectedNoteId = null;
     renderOverlay();
+    renderIndex();
     rebuildHighlights();
     updateChrome();
-    renderIndexIfOpen();
     showToast('便签已删除');
   }
 
@@ -2107,6 +2482,85 @@
   // 事件处理
   // ---------------------------------------------------------------
 
+  function handleUiKeydown(event) {
+    event.stopPropagation();
+    if (event.key === 'Escape') {
+      if (state.composer) {
+        event.preventDefault();
+        cancelComposer();
+      } else if (state.editingNoteId) {
+        event.preventDefault();
+        state.editingNoteId = null;
+        renderIndex();
+      } else if (state.indexOpen) {
+        event.preventDefault();
+        closeIndex();
+      }
+      return;
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+      if (event.target === refs.composerEditor) {
+        event.preventDefault();
+        saveNewNote();
+      } else if (event.target === refs.noteEditor) {
+        event.preventDefault();
+        saveEditedNote(state.selectedNoteId);
+      }
+    }
+  }
+
+  function setPanelWidth(width, options) {
+    const opts = options || {};
+    const next = Math.max(300, Math.min(maxPanelWidthForViewport(), Math.round(width)));
+    state.settings.panelWidth = next;
+    updatePanelLayout();
+    if (opts.persist) {
+      sendToBackground('SET_SETTINGS', { patch: { panelWidth: next } }).then((response) => {
+        if (response && !response.ok) showToast('面板宽度未能保存', { error: true });
+      });
+    }
+  }
+
+  function startPanelResize(event) {
+    if (!state.indexOpen || event.button !== 0) return;
+    if (window.innerWidth <= 760) return;
+    event.preventDefault();
+    event.stopPropagation();
+    state.panelResizing = true;
+    state.panelResizePointerId = event.pointerId;
+    state.panelResizeStartX = event.clientX;
+    state.panelResizeStartWidth = refs.indexPanel.getBoundingClientRect().width;
+    refs.indexPanel.classList.add('is-resizing');
+  }
+
+  function handlePanelResizeMove(event) {
+    if (!state.panelResizing || event.pointerId !== state.panelResizePointerId) return;
+    event.preventDefault();
+    const delta = state.panelResizeStartX - event.clientX;
+    setPanelWidth(state.panelResizeStartWidth + delta);
+  }
+
+  function endPanelResize(event) {
+    if (!state.panelResizing) return;
+    if (event && event.pointerId !== state.panelResizePointerId) return;
+    state.panelResizing = false;
+    state.panelResizePointerId = null;
+    if (refs.indexPanel) refs.indexPanel.classList.remove('is-resizing');
+    sendToBackground('SET_SETTINGS', { patch: { panelWidth: state.settings.panelWidth } }).then((response) => {
+      if (response && !response.ok) showToast('面板宽度未能保存', { error: true });
+    });
+  }
+
+  function handlePanelResizerKeydown(event) {
+    if (!state.indexOpen) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      event.stopPropagation();
+      const step = event.key === 'ArrowLeft' ? 24 : -24;
+      setPanelWidth(state.settings.panelWidth + step, { persist: true });
+    }
+  }
+
   function handleUiClick(event) {
     const target = event.target;
     if (!target || typeof target.closest !== 'function') return;
@@ -2160,6 +2614,48 @@
       case 'selection-unhighlight':
         removeSelectionHighlights();
         break;
+      case 'save-note':
+        saveNewNote();
+        break;
+      case 'cancel-composer':
+        cancelComposer();
+        break;
+      case 'panel-select-note':
+        selectNote(id, { toggle: true });
+        break;
+      case 'panel-edit-note':
+        state.selectedNoteId = id;
+        state.editingNoteId = id;
+        renderIndex();
+        requestAnimationFrame(() => {
+          if (refs.noteEditor) {
+            refs.noteEditor.focus();
+            refs.noteEditor.setSelectionRange(refs.noteEditor.value.length, refs.noteEditor.value.length);
+          }
+        });
+        break;
+      case 'panel-cancel-edit':
+        state.editingNoteId = null;
+        renderIndex();
+        break;
+      case 'panel-save-edit':
+        saveEditedNote(id);
+        break;
+      case 'panel-locate-note':
+        locateNote(id);
+        break;
+      case 'panel-copy-note':
+        copyNote(id);
+        break;
+      case 'panel-delete-note':
+        deleteNote(id);
+        break;
+      case 'panel-locate-highlight':
+        locateHighlight(id, { fromIndex: true });
+        break;
+      case 'panel-delete-highlight':
+        deleteHighlight(id);
+        break;
       case 'index-locate-note':
         locateNote(id);
         break;
@@ -2193,6 +2689,9 @@
     const action = actionTarget.dataset.action;
     const id = actionTarget.dataset.id || '';
     switch (action) {
+      case 'toggle-tint':
+        selectNote(id, { toggle: true });
+        break;
       case 'save-note':
         saveNewNote();
         break;
@@ -2354,7 +2853,7 @@
       clearDragState(wrap);
       if (!moved || !wrap) return;
       await persistNoteLayout(noteId, { offsetX, offsetY }, { rerender: false });
-      positionAllWraps();
+      positionElementTints();
       return;
     }
     if (state.resizingNoteId && event.pointerId === state.resizePointerId) {
@@ -2366,7 +2865,7 @@
       clearResizeState();
       if (!moved) return;
       await persistNoteLayout(noteId, { width, height }, { rerender: false });
-      positionAllWraps();
+      positionElementTints();
     }
   }
 

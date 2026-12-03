@@ -12,7 +12,7 @@
 
   const APP_NAME = '鱼笺';
   const APP_SUBTITLE = '全页批注';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const SCHEMA_VERSION = 2;
   const NOTE_MIN_WIDTH = 220;
   const NOTE_MAX_WIDTH = 560;
@@ -39,7 +39,8 @@
     theme: 'auto',
     layerOpen: false,
     selectionToolbar: true,
-    defaultHighlightColor: 'yellow'
+    defaultHighlightColor: 'yellow',
+    panelWidth: 380
   });
 
   const NOTE_MAX_LENGTH = 20000;
@@ -183,7 +184,8 @@
       theme,
       layerOpen: source.layerOpen === true,
       selectionToolbar: source.selectionToolbar !== false,
-      defaultHighlightColor: color
+      defaultHighlightColor: color,
+      panelWidth: clampInt(source.panelWidth, 300, 620, 380)
     };
   }
 
