@@ -1,5 +1,5 @@
 /*
- * 鱼笺 v2.2.1 端到端测试（CDP）
+ * 鱼笺 v2.2.2 端到端测试（CDP）
  * 前置：
  *   node tests/server.mjs
  *   Edge --headless=new --remote-debugging-port=9340
@@ -233,7 +233,7 @@ const SNAPSHOT = `(() => {
       text: button.textContent.trim()
     })),
     theme: pageRoot.dataset.theme,
-    version: '2.2.1'
+    version: '2.2.2'
   };
 })()`;
 
@@ -706,7 +706,7 @@ async function main() {
     await sleep(350);
   });
 
-  await step('dashboard shows v2.2.1 and the page notes', async () => {
+  await step('dashboard shows v2.2.2 and the page notes', async () => {
     assert(dashboardClient, 'dashboard client missing');
     await dashboardClient.send('Page.bringToFront');
     await dashboardClient.send('Page.reload', { ignoreCache: true });
@@ -719,7 +719,7 @@ async function main() {
     })`);
     assert(info.ready === 'complete', 'dashboard not ready');
     assert(!info.error, 'dashboard load error');
-    assert(info.version.includes('2.2.1'), `dashboard version: ${info.version}`);
+    assert(info.version.includes('2.2.2'), `dashboard version: ${info.version}`);
     assert(info.cards >= 3, `expected at least 3 pages, got ${info.cards}`);
     await dashboardClient.screenshot('v22-dashboard.png');
   });

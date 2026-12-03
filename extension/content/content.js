@@ -2493,6 +2493,8 @@
 
   function handleUiKeydown(event) {
     event.stopPropagation();
+    // Esc / Enter 在中文输入法组合期间属于候选词操作，不能关闭面板或保存。
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       if (state.composer) {
         event.preventDefault();
