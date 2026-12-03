@@ -1618,7 +1618,8 @@
     updatePageBounds();
     ensureScrollTracking();
     positionElementTints();
-    if (state.indexOpen) renderIndex();
+    // 布局重排只更新页面色块，不重建右侧面板；
+    // 面板里的输入框必须保持焦点与光标。
   }
 
   function handlePageScroll(event) {
@@ -1961,6 +1962,14 @@
 
   function renderIndex() {
     if (!refs.indexBody || !state.indexOpen) return;
+    // 输入中的 textarea 不能被重建：草稿自动保存、布局观察器和跨标签页
+    // storage 事件都可能触发面板刷新，重建会直接丢掉焦点、光标和 IME 组合串。
+    const activeEditor = refs.composerEditor || refs.noteEditor;
+    if (activeEditor && activeEditor.isConnected
+      && uiShadow && uiShadow.activeElement === activeEditor
+      && (state.composer || state.editingNoteId)) {
+      return;
+    }
     const scrollTop = refs.indexBody.scrollTop;
     if (state.selectedNoteId || state.editingNoteId) {
       const selectedExists = state.page && state.page.notes.some((note) => note.id === state.selectedNoteId);
@@ -3698,8 +3707,9 @@
       if (state.layerOpen) {
         if (state.composer || state.editingNoteId) {
           // 不重绘编辑中的输入框，避免光标和内容丢失；等待下一次保存/取消后再刷新。
+          // 尤其不能在草稿自动暂存触发 storage 变更时 renderIndex()：
+          // 那会重建 textarea，导致每 650ms 丢失一次焦点，几乎无法连续输入。
           updateChrome();
-          if (state.indexOpen) renderIndex();
         } else {
           renderOverlay();
           rebuildHighlights();

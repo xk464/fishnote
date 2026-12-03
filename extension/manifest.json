@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "鱼笺 · 网页笔记",
   "short_name": "鱼笺",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "元素色块版：点网页元素，在右侧可缩放面板写便签；点击元素切换显隐，直接高亮文字，数据只在本机。",
   "minimum_chrome_version": "111",
   "permissions": [

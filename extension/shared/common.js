@@ -12,7 +12,7 @@
 
   const APP_NAME = '鱼笺';
   const APP_SUBTITLE = '全页批注';
-  const APP_VERSION = '2.2.0';
+  const APP_VERSION = '2.2.1';
   const SCHEMA_VERSION = 2;
   const NOTE_MIN_WIDTH = 220;
   const NOTE_MAX_WIDTH = 560;

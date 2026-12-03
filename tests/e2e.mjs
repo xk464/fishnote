@@ -1,5 +1,5 @@
 /*
- * 鱼笺 v2.2 端到端测试（CDP）
+ * 鱼笺 v2.2.1 端到端测试（CDP）
  * 前置：
  *   node tests/server.mjs
  *   Edge --headless=new --remote-debugging-port=9340
@@ -19,6 +19,7 @@ const ARTIFACTS = path.join(__dirname, 'artifacts');
 const CDP = 'http://127.0.0.1:9340';
 const APP = 'http://127.0.0.1:8787';
 const VIEWPORT = { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false };
+const TYPED_NOTE_TEXT = '连续输入测试：草稿自动保存时，右侧输入框不能丢焦点。';
 
 const exceptions = [];
 const consoleErrors = [];
@@ -232,7 +233,7 @@ const SNAPSHOT = `(() => {
       text: button.textContent.trim()
     })),
     theme: pageRoot.dataset.theme,
-    version: '2.2.0'
+    version: '2.2.1'
   };
 })()`;
 
@@ -429,17 +430,45 @@ async function main() {
     assert(snap.panel.hasEditor, 'panel textarea missing');
     assert(snap.cardCount === 0, 'page should not render a floating composer/card');
     assert(snap.tintCount === 1 && snap.tints[0].draft, 'draft element tint missing');
-    return 'right-side composer open';
+
+    // 真实键盘输入跨越草稿自动暂存（650ms），焦点和 textarea 身份都必须保持。
+    const editorPoint = await article.eval(`(() => {
+      const sr=document.getElementById('fishnote-v2-ui').shadowRoot;
+      const ta=sr.querySelector('.fn-panel-composer .fn-panel-textarea');
+      window.__fnEditor = ta;
+      const r=ta.getBoundingClientRect();
+      return {x:r.left+60, y:r.top+28};
+    })()`);
+    await clickAt(article, editorPoint.x, editorPoint.y);
+    await sleep(150);
+    await article.send('Input.insertText', { text: '连续输入测试：草稿自动保存时，' });
+    await sleep(950);
+    const afterAutoSave = await article.eval(`(() => {
+      const host=document.getElementById('fishnote-v2-ui');
+      const sr=host.shadowRoot;
+      const ta=sr.querySelector('.fn-panel-composer .fn-panel-textarea');
+      return {
+        value: ta ? ta.value : '',
+        focused: document.activeElement === host && sr.activeElement === ta,
+        same: window.__fnEditor === ta,
+        connected: Boolean(ta && ta.isConnected)
+      };
+    })()`);
+    assert(afterAutoSave.focused, 'composer textarea lost focus after draft autosave');
+    assert(afterAutoSave.same && afterAutoSave.connected, 'composer textarea was rebuilt after draft autosave');
+    assert(afterAutoSave.value.includes('连续输入测试'), 'typed text lost after draft autosave');
+    await article.send('Input.insertText', { text: '右侧输入框不能丢焦点。' });
+    await sleep(300);
+    return 'right-side composer open and typing stable';
   });
 
   await step('saves a note as a clickable element tint', async () => {
-    const text = '这条便签写在右侧面板里，元素会保留一层淡淡的色块。';
-    await article.eval(`(() => { const sr=document.getElementById('fishnote-v2-ui').shadowRoot; const ta=sr.querySelector('.fn-panel-composer .fn-panel-textarea'); ta.value=${JSON.stringify(text)}; ta.dispatchEvent(new Event('input',{bubbles:true})); return true; })()`);
+    const text = TYPED_NOTE_TEXT;
     await clickUi(article, '[data-action="save-note"]');
     await waitUntil(async () => !(await getSnap(article)).panel.composer, 5000, 'composer close');
     const snap = await getSnap(article);
     assert(snap.panel.noteCount === 1, `expected 1 note row, got ${snap.panel.noteCount}`);
-    assert(snap.panel.selectedText === text, 'saved note not selected in panel');
+    assert(snap.panel.selectedText === text, `saved note not selected in panel: ${snap.panel.selectedText}`);
     assert(snap.panel.sub.includes('1 便签'), `panel count should include note: ${snap.panel.sub}`);
     assert(snap.tintCount === 1 && snap.tints[0].active, 'saved note should have an active element tint');
     assert(snap.tints[0].rect.width > 20 && snap.tints[0].rect.height > 20, 'tint has no size');
@@ -677,7 +706,7 @@ async function main() {
     await sleep(350);
   });
 
-  await step('dashboard shows v2.2 and the page notes', async () => {
+  await step('dashboard shows v2.2.1 and the page notes', async () => {
     assert(dashboardClient, 'dashboard client missing');
     await dashboardClient.send('Page.bringToFront');
     await dashboardClient.send('Page.reload', { ignoreCache: true });
@@ -690,7 +719,7 @@ async function main() {
     })`);
     assert(info.ready === 'complete', 'dashboard not ready');
     assert(!info.error, 'dashboard load error');
-    assert(info.version.includes('2.2.0'), `dashboard version: ${info.version}`);
+    assert(info.version.includes('2.2.1'), `dashboard version: ${info.version}`);
     assert(info.cards >= 3, `expected at least 3 pages, got ${info.cards}`);
     await dashboardClient.screenshot('v22-dashboard.png');
   });
